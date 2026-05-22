@@ -177,13 +177,7 @@
   .eyebrow .dot{
     width:6px; height:6px; border-radius:50%;
     background: var(--terracotta);
-    box-shadow: 0 0 0 0 rgba(197,86,60,.5);
-    animation: pulse 2s infinite;
-  }
-  @keyframes pulse{
-    0%{ box-shadow: 0 0 0 0 rgba(197,86,60,.5); }
-    70%{ box-shadow: 0 0 0 10px rgba(197,86,60,0); }
-    100%{ box-shadow: 0 0 0 0 rgba(197,86,60,0); }
+    flex-shrink: 0;
   }
 
   .hero h1{
@@ -382,30 +376,52 @@
   }
 
   .destinations{ padding: 120px 0; }
-  .dest-grid{
-    display:grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 22px;
+
+  /* scroll wrap + edge fade */
+  .dest-scroll-wrap{
+    position: relative;
   }
+  .dest-scroll-wrap::after{
+    content:""; position:absolute;
+    top:0; right:0; bottom:20px;
+    width: 120px; pointer-events:none; z-index:3;
+    background: linear-gradient(to left, var(--paper) 0%, transparent 100%);
+  }
+
+  /* horizontal scroll strip */
+  .dest-scroll{
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 16px;
+    cursor: grab;
+    /* hide scrollbar except thumb */
+  }
+  .dest-scroll:active{ cursor: grabbing; }
+  .dest-scroll::-webkit-scrollbar{ height: 3px; }
+  .dest-scroll::-webkit-scrollbar-track{ background: var(--line-2); border-radius: 2px; }
+  .dest-scroll::-webkit-scrollbar-thumb{ background: var(--terracotta); border-radius: 2px; }
+
   .dest-card{
+    flex: 0 0 300px;
+    height: 460px;
     position: relative;
     overflow: hidden;
     border-radius: var(--r-md);
-    aspect-ratio: 4/5;
+    scroll-snap-align: start;
     cursor: pointer;
-    transition: transform .5s var(--ease);
+    /* subtle shadow on each card */
+    box-shadow: var(--shadow-sm);
+    transition: transform .5s var(--ease), box-shadow .5s var(--ease);
   }
-  .dest-card:nth-child(1){ grid-column: span 5; aspect-ratio: 3/4; }
-  .dest-card:nth-child(2){ grid-column: span 4; aspect-ratio: 3/4; }
-  .dest-card:nth-child(3){ grid-column: span 3; aspect-ratio: 3/4; }
-  .dest-card:nth-child(4){ grid-column: span 3; aspect-ratio: 3/4; }
-  .dest-card:nth-child(5){ grid-column: span 4; aspect-ratio: 3/4; }
-  .dest-card:nth-child(6){ grid-column: span 5; aspect-ratio: 3/4; }
-  @media (max-width: 900px){
-    .dest-card{ grid-column: span 6 !important; aspect-ratio: 4/5 !important;}
+  .dest-card:hover{
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: var(--shadow-lg);
   }
-  @media (max-width: 540px){
-    .dest-card{ grid-column: span 12 !important; aspect-ratio: 4/3 !important;}
+  @media (max-width: 600px){
+    .dest-card{ flex: 0 0 260px; height: 380px; }
   }
   .dest-bg{
     position:absolute; inset:0;
@@ -847,22 +863,6 @@
   .fab .fab-icons .icon-x{ opacity: 0; transform: rotate(-90deg) scale(.6); }
   .fab.open .fab-icons .icon-chat{ opacity: 0; transform: rotate(90deg) scale(.6); }
   .fab.open .fab-icons .icon-x{ opacity: 1; transform: rotate(0) scale(1); }
-  .fab-pulse{
-    position: absolute;
-    width: 64px; height:64px;
-    border-radius:50%;
-    border: 2px solid var(--terracotta);
-    right: 26px; bottom: 26px;
-    pointer-events: none;
-    z-index: 99;
-    animation: fabPulse 2.4s ease-out infinite;
-    opacity: 0;
-  }
-  .fab-pulse.on{ animation-play-state: running; }
-  @keyframes fabPulse{
-    0%{ opacity:.55; transform: scale(1); }
-    100%{ opacity:0; transform: scale(1.9); }
-  }
 
   .chat{
     position: fixed;
@@ -1205,7 +1205,7 @@
       </p>
     </div>
 
-    <div class="dest-grid reveal-stagger">
+    <div class="dest-scroll-wrap reveal-stagger"><div class="dest-scroll">
       <article class="dest-card">
         <div class="dest-bg dest-tokyo"></div>
         <div class="dest-overlay"></div>
@@ -1295,7 +1295,7 @@
           </div>
         </div>
       </article>
-    </div>
+    </div></div><!-- end dest-scroll / dest-scroll-wrap -->
   </div>
 </section>
 
@@ -1534,7 +1534,6 @@
 </footer>
 
 <!-- =========== AI WIDGET =========== -->
-<div class="fab-pulse on" aria-hidden="true"></div>
 <button class="fab" id="fab" aria-label="Apri il concierge di viaggio">
   <div class="fab-icons">
     <svg class="icon-chat" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1700,6 +1699,23 @@ window.addEventListener('scroll', ()=>{
   }
 }, { passive:true });
 
+/* =================== DRAG-TO-SCROLL =================== */
+(function(){
+  const slider = document.querySelector('.dest-scroll');
+  if(!slider) return;
+  let isDown = false, startX, scrollLeft;
+  slider.addEventListener('mousedown', e => {
+    isDown = true; startX = e.pageX - slider.offsetLeft; scrollLeft = slider.scrollLeft;
+  });
+  document.addEventListener('mouseup',  () => isDown = false);
+  document.addEventListener('mousemove', e => {
+    if(!isDown) return;
+    e.preventDefault();
+    const x = e.pageX - slider.offsetLeft;
+    slider.scrollLeft = scrollLeft - (x - startX) * 1.5;
+  });
+})();
+
 /* =================== AI WIDGET / CHAT =================== */
 const fab        = document.getElementById('fab');
 const chat       = document.getElementById('chat');
@@ -1708,7 +1724,6 @@ const chatBody   = document.getElementById('chatBody');
 const chatInput  = document.getElementById('chatInput');
 const sendBtn    = document.getElementById('sendBtn');
 const suggestions= document.getElementById('suggestions');
-const fabPulse   = document.querySelector('.fab-pulse');
 
 const SYSTEM_PROMPT = `Sei il concierge di viaggio dell'agenzia "Voyà". Rispondi sempre in italiano con tono caloroso, curioso e ispirazionale — come un amico esperto che ha viaggiato il mondo, non un robot.
 Aiuti l'utente a immaginare e progettare il prossimo viaggio: consigli mete in base a stagione, budget, mood e interessi; suggerisci esperienze, periodi ideali, durata, modi per spostarsi.
@@ -1722,7 +1737,6 @@ let busy = false;
 function openChat(){
   chat.classList.add('open');
   fab.classList.add('open');
-  fabPulse.style.display = 'none';
   setTimeout(()=> chatInput.focus(), 300);
 }
 function closeChat(){
@@ -1830,11 +1844,11 @@ async function sendMessage(){
   const typing = appendTyping();
 
   try{
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-4-6-20251101',
         max_tokens: 1000,
         system: SYSTEM_PROMPT,
         messages: history
